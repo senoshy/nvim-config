@@ -22,8 +22,10 @@ with pkgs; [
   llvmPackages.clang-tools
   ruff
   ty
+  clippy
   rust-analyzer
   rustfmt
+  cargo-nextest
   texlab
   bash-language-server
   vscode-langservers-extracted
