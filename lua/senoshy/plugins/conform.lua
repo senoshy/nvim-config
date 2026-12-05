@@ -25,5 +25,22 @@ return {
       python = { 'ruff_organize_imports', 'ruff_format' },
       rust = { 'rustfmt' },
     },
+    formatters = {
+      rustfmt = {
+        prepend_args = function(_, ctx)
+          local has_project_config = vim.fs.find(
+            { 'rustfmt.toml', '.rustfmt.toml' },
+            { path = ctx.dirname, upward = true }
+          )[1]
+          if has_project_config then
+            return {}
+          end
+          return {
+            '--config',
+            'max_width=100,fn_call_width=30,struct_lit_width=30,array_width=30',
+          }
+        end,
+      },
+    },
   },
 }
