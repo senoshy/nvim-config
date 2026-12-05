@@ -16,8 +16,12 @@ nmap('<C-S>', '<cmd>wa<CR>', "Save all changed buffers")
 vmap('J', ":m '>+1<CR>gv=gv")
 vmap('K', ":m '<-2<CR>gv=gv")
 
-nmap('<leader>e', vim.diagnostic.open_float, 'Show diagnostic [E]rror messages')
-nmap('<leader>q', vim.diagnostic.setloclist, 'Open diagnostic [Q]uickfix list')
+nmap('<leader>e', function()
+    vim.diagnostic.open_float()
+end, 'Show diagnostic [E]rror messages')
+nmap('<leader>q', function()
+    vim.diagnostic.setloclist()
+end, 'Open diagnostic [Q]uickfix list')
 
 -- Run :make quietly, open the quickfix window on errors/warnings and report the result
 nmap('gm', function()

@@ -23,6 +23,23 @@
         "type": "github"
       }
     },
+    "entropia-nvim": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796256224,
+        "narHash": "sha256-NJ9NRuXMPVsagJ89Xh0IGTgVsn6ioiVTlP1j+kxoCaI=",
+        "path": "/home/senoshy/projects/entropia-wl/nvim",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/senoshy/projects/entropia-wl/nvim",
+        "type": "path"
+      }
+    },
     "fenix": {
       "inputs": {
         "nixpkgs": [
@@ -80,6 +97,7 @@
     "root": {
       "inputs": {
         "alejandra": "alejandra",
+        "entropia-nvim": "entropia-nvim",
         "nixpkgs": "nixpkgs"
       }
     },

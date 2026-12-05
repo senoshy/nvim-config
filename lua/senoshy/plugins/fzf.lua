@@ -1,5 +1,6 @@
 return {
   "ibhagwan/fzf-lua",
+  cmd = "FzfLua",
   -- optional for icon support
   dependencies = { "nvim-mini/mini.icons" },
   ---@module "fzf-lua"

@@ -1,7 +1,7 @@
 return {
   'saghen/blink.cmp',
   version = '1.*',
-  lazy = false,
+  event = { 'BufReadPre', 'BufNewFile', 'InsertEnter' },
   dependencies = { 'rafamadriz/friendly-snippets' },
   ---@module 'blink.cmp'
   ---@type blink.cmp.Config
@@ -11,6 +11,17 @@ return {
       nerd_font_variant = 'mono',
     },
     completion = {
+      list = {
+        selection = {
+          preselect = true,
+          auto_insert = false,
+        },
+      },
+      menu = {
+        draw = {
+          treesitter = { 'lsp' },
+        },
+      },
       documentation = {
         auto_show = true,
         auto_show_delay_ms = 200,

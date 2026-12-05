@@ -1,3 +1,7 @@
+if vim.loader then
+    vim.loader.enable()
+end
+
 local nixmng = vim.g.nix_managed
 
 require("senoshy.core")

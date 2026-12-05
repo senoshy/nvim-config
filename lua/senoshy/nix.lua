@@ -1,18 +1,20 @@
 -- Plugin loader for Nix-managed mode.
 --
--- In this mode every plugin is already on the packpath (see neovim.nix), so
--- this only runs each plugin module's `config`. Modules are discovered from
+-- Eager plugins live in `pack/nix/start/`; lazy plugins live in `pack/nix/opt/`
+-- (named after their module under `lua/senoshy/plugins/`) and are added via
+-- `:packadd` the first time their trigger fires. Modules are discovered from
 -- `lua/senoshy/plugins/` on the runtimepath, the same way lazy.nvim imports
 -- them, so adding a plugin needs no change here.
 --
--- A module is configured at startup unless it declares `event` or `ft`, in
--- which case it is configured the first time that trigger fires. `keys` are
--- always mapped immediately; using one configures the module first. `cmd`
--- needs no handling because the plugin (and its command) is already loaded.
+-- A module is configured at startup unless it declares `event`, `ft`, `cmd`,
+-- or `keys` (and does not set `lazy = false`). `keys` and `cmd` are registered
+-- immediately as lightweight stubs that load and configure the plugin on first
+-- use.
 
 local M = {}
 
 local configured = {}
+local stub_cmds = {}
 local group = vim.api.nvim_create_augroup("SenoshyPlugins", { clear = true })
 
 local function list(v)
@@ -36,11 +38,25 @@ local function main_module(name, spec)
     return name
 end
 
+local function clear_stub_cmds(name)
+    local cmds = stub_cmds[name]
+    if not cmds then
+        return
+    end
+    stub_cmds[name] = nil
+    for _, cmd in ipairs(cmds) do
+        pcall(vim.api.nvim_del_user_command, cmd)
+    end
+end
+
 local function configure(name, spec)
     if configured[name] then
         return
     end
     configured[name] = true
+
+    clear_stub_cmds(name)
+    pcall(vim.cmd.packadd, name)
 
     local ok, err
     if type(spec.config) == "function" then
@@ -73,9 +89,11 @@ local function dispatch(rhs)
 end
 
 local function map_keys(name, spec)
+    local has_keys = false
     for _, key in ipairs(spec.keys or {}) do
         local lhs, rhs = key[1], key[2]
         if lhs and rhs then
+            has_keys = true
             vim.keymap.set(key.mode or "n", lhs, function()
                 configure(name, spec)
                 dispatch(rhs)
@@ -87,36 +105,75 @@ local function map_keys(name, spec)
             })
         end
     end
+    return has_keys
 end
 
-local function on(events, pattern, name, spec)
+local function register_cmds(name, spec)
+    local cmds = list(spec.cmd)
+    if #cmds == 0 then
+        return false
+    end
+    stub_cmds[name] = cmds
+    for _, cmd in ipairs(cmds) do
+        vim.api.nvim_create_user_command(cmd, function(ev)
+            configure(name, spec)
+            local range = ""
+            if ev.range == 1 then
+                range = tostring(ev.line1)
+            elseif ev.range == 2 then
+                range = ("%d,%d"):format(ev.line1, ev.line2)
+            end
+            local bang = ev.bang and "!" or ""
+            local args = ev.args ~= "" and (" " .. ev.args) or ""
+            local mods = ev.mods ~= "" and (ev.mods .. " ") or ""
+            vim.cmd(("%s%s%s%s%s"):format(mods, range, cmd, bang, args))
+        end, { nargs = "*", range = true, bang = true })
+    end
+    return true
+end
+
+local function on(events, pattern, name, spec, scheduled)
     vim.api.nvim_create_autocmd(events, {
         group = group,
         pattern = pattern,
         once = true,
         callback = function()
-            configure(name, spec)
+            if scheduled then
+                vim.schedule(function()
+                    configure(name, spec)
+                end)
+            else
+                configure(name, spec)
+            end
         end,
     })
 end
 
 -- Registers the module's triggers. Returns true if it wants to be lazy.
--- mimics lazy load
-local function defer(name, spec)
-    local deferred = false
+local function defer(name, spec, has_keys)
+    local deferred = has_keys or false
 
     for _, event in ipairs(list(spec.event)) do
         deferred = true
         if event == "VeryLazy" then
-            on("VimEnter", nil, name, spec)
+            on("VimEnter", nil, name, spec, true)
         else
-            on(event, nil, name, spec)
+            local ev, pat = event:match("^(%S+)%s+(.+)$")
+            if ev and pat then
+                on(ev, pat, name, spec, false)
+            else
+                on(event, nil, name, spec, false)
+            end
         end
     end
 
     for _, ft in ipairs(list(spec.ft)) do
         deferred = true
-        on("FileType", ft, name, spec)
+        on("FileType", ft, name, spec, false)
+    end
+
+    if register_cmds(name, spec) then
+        deferred = true
     end
 
     return deferred
@@ -152,8 +209,10 @@ end
 
 function M.load_config()
     for _, entry in ipairs(modules()) do
-        map_keys(entry.name, entry.spec)
-        if entry.spec.lazy == false or not defer(entry.name, entry.spec) then
+        local has_keys = map_keys(entry.name, entry.spec)
+        if entry.spec.lazy == false then
+            configure(entry.name, entry.spec)
+        elseif not defer(entry.name, entry.spec, has_keys) then
             configure(entry.name, entry.spec)
         end
     end

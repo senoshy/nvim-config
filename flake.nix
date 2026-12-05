@@ -6,6 +6,11 @@
       url = "github:kamadorueda/alejandra/4.0.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    entropia-nvim = {
+      url = "path:/home/senoshy/projects/entropia-wl/nvim";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {

@@ -11,7 +11,9 @@ return {
     },
   },
   config = function(_, opts)
-    require('tokyonight').setup(opts)
-    vim.cmd.colorscheme 'tokyonight'
+    if vim.g.colors_name == nil then
+      require('tokyonight').setup(opts)
+      vim.cmd.colorscheme 'tokyonight'
+    end
   end,
 }
